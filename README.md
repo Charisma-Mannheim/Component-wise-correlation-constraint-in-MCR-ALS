@@ -1,65 +1,95 @@
 # Component-wise Correlation Constraint in MCR-ALS
 
+MATLAB implementation of a modified Multivariate Curve Resolution–Alternating Least Squares (MCR-ALS) algorithm incorporating component-wise quadratic calibration relationships.
+
 ## Overview
 
-This repository contains a MATLAB implementation of a modified Multivariate Curve Resolution–Alternating Least Squares (MCR-ALS) algorithm incorporating a component-wise correlation constraint.
+This repository provides a MATLAB implementation of a component-wise correlation-constrained MCR-ALS approach developed to address concentration-dependent nonlinear responses in analytical measurements.
 
-The approach was developed to address concentration-dependent nonlinear responses in analytical measurements, particularly when changes in the underlying physicochemical processes lead to multiple analyte-related contributions.
+The method incorporates component-specific quadratic calibration relationships into the iterative MCR-ALS optimization. It is designed to improve the resolution of overlapping contributions when the analytical response exhibits concentration-dependent behavior.
 
-Unlike conventional correlation-constrained approaches that consider the overall analytical response, the proposed implementation allows individual resolved concentration profiles to be corrected using component-specific calibration relationships. This enables the simultaneous calibration of multiple concentration-dependent responses within the MCR-ALS framework.
-
-The methodology was investigated in the context of methanol quantification using drift-tube ion mobility spectrometry (DTIMS).
-
-## Scientific Background
-
-Ion mobility spectrometry (IMS) is a promising analytical technique for rapid gas-phase analysis and real-time process monitoring. However, concentration-dependent changes in ionization chemistry can result in nonlinear analytical responses, particularly at elevated analyte concentrations.
-
-In the case of methanol, different methanol-related ionic contributions may become increasingly important as the analyte concentration changes. Consequently, the overall analytical response may deviate from the conventional bilinear model assumed in MCR-ALS.
-
-The component-wise correlation constraint was developed to address this challenge by incorporating individual calibration relationships into the resolution procedure.
-
-The proposed strategy exploits the second-order structure of analytical data while accounting for the concentration-dependent behaviour of individual resolved components.
+The implementation was developed and evaluated for the quantitative analysis of methanol using drift-tube ion mobility spectrometry (DTIMS).
 
 ## Methodology
 
-The conventional MCR-ALS model describes an experimental data matrix as:
+The algorithm decomposes an augmented experimental data matrix according to the bilinear model:
 
 \[
-\mathbf{D} = \mathbf{C}\mathbf{S}^{T} + \mathbf{E}
+D = CS + E
 \]
 
 where:
 
-- \(\mathbf{D}\) represents the experimental data matrix.
-- \(\mathbf{C}\) contains the concentration profiles.
-- \(\mathbf{S}\) contains the corresponding spectral profiles.
-- \(\mathbf{E}\) represents the residual matrix.
+- \(D\) is the augmented experimental data matrix.
+- \(C\) contains the resolved concentration profiles.
+- \(S\) contains the resolved spectral profiles.
+- \(E\) represents the residual matrix.
 
-The proposed implementation incorporates a component-wise correlation constraint into the MCR-ALS procedure.
+During the alternating least-squares optimization, the algorithm applies non-negativity constraints and optional species-presence constraints.
 
-The correction procedure uses calibration information to adjust the resolved concentration profiles of individual components. This enables component-specific calibration relationships to be incorporated into the iterative resolution process.
+In addition, a component-wise quadratic calibration procedure is incorporated into each iteration for the first two resolved components.
 
-The approach was investigated and compared with conventional bilinear and trilinearity-constrained MCR-ALS strategies for the analysis of concentration-dependent DTIMS responses.
+The procedure involves:
 
-For further details regarding the mathematical formulation, experimental design, and performance evaluation, please refer to the associated scientific publication.
+1. Integration of the resolved concentration profiles for each experimental run.
+2. Calculation of mean integrated responses at each calibration concentration level.
+3. Fitting of second-degree polynomial calibration relationships for the individual components and their combined response.
+4. Calculation of scaling ratios from the fitted calibration relationships.
+5. Correction of the corresponding concentration profiles.
+
+This approach introduces component-specific calibration information into the MCR-ALS optimization and helps reduce rotational ambiguity.
 
 ## Repository Contents
 
 | File | Description |
 |---|---|
-| `ALS_modified.m` | Main MATLAB implementation of the modified MCR-ALS algorithm. |
-| `Component_Wise_Corrconst.m` | Function implementing the component-wise correlation constraint. |
+| `ALS_modified.m` | Main MCR-ALS algorithm incorporating component-wise quadratic calibration and optional species-presence constraints. |
+| `Component_Wise_Corrconst.m` | Function responsible for component-wise quadratic calibration and correction of the first two concentration profiles. |
+| `LICENSE` | BSD 3-Clause License. |
 
 ## Requirements
 
-- MATLAB.
-- Experimental data matrix and appropriate initial estimates.
-- Calibration information corresponding to the experimental design.
+- MATLAB
+- No external MCR-ALS toolbox is required for calculating the lack of fit (LOF), as this calculation is implemented internally.
+
+## Data Preparation
+
+The algorithm operates on an augmented experimental data matrix containing measurements from multiple calibration concentration levels and replicate experiments.
+
+The data matrix \(D\) must have the dimensions:
+
+\[
+D \in \mathbb{R}^{(nconc \times nrep \times nr)\times nVariables}
+\]
+
+where:
+
+- `nconc`: Number of calibration concentration levels.
+- `nrep`: Number of replicate experiments per concentration level.
+- `nr`: Number of data points belonging to each experimental run.
+- `nVariables`: Number of measured variables.
+
+The experimental runs must be arranged consecutively, with replicates belonging to the same calibration concentration level grouped together.
+
+The ordering must follow the same sequence as the concentration vector `exp_conc`.
+
+## Number of Components
+
+The number of components, `p`, must be selected before running the modified algorithm.
+
+It should be determined based on the experimental noise level and the convergence behavior of conventional bilinear MCR-ALS, as described in the associated research methodology.
+
+The modified algorithm requires at least two components because the component-wise quadratic calibration procedure is applied to the first two components.
 
 ## Installation
 
-1. Download or clone this repository.
-2. Add the repository directory to the MATLAB search path.
+Clone the repository:
+
+```bash
+git clone https://github.com/Charisma-Mannheim/Component-wise-correlation-constraint-in-MCR-ALS.git
+```
+
+Add the repository folder to the MATLAB path:
 
 ```matlab
 addpath(genpath('path_to_repository'))
@@ -67,21 +97,116 @@ addpath(genpath('path_to_repository'))
 
 ## Usage
 
-The main algorithm can be called using the following syntax:
+The main function is:
+
+```matlab
+[Cest, Sest, SSE, C1_best_pre, C2_best_pre] = ...
+    ALS_modified(D, Initial, p, nconc, nrep, exp_conc);
+```
+
+An optional species-presence constraint matrix can also be supplied:
 
 ```matlab
 [Cest, Sest, SSE, C1_best_pre, C2_best_pre] = ...
     ALS_modified(D, Initial, p, nconc, nrep, exp_conc, ispnew);
 ```
 
-A detailed description of the input and output parameters, together with a reproducible MATLAB example, will be provided in the `examples` directory.
+Additional algorithm and display settings can be specified through an options structure:
+
+```matlab
+options.maxIter   = 30;
+options.tol       = 1e-4;
+options.showPlots = true;
+options.verbose   = true;
+
+[Cest, Sest, SSE, C1_best_pre, C2_best_pre] = ...
+    ALS_modified(D, Initial, p, nconc, nrep, exp_conc, ispnew, options);
+```
+
+### Input Parameters
+
+| Parameter | Description |
+|---|---|
+| `D` | Augmented experimental data matrix. |
+| `Initial` | Initial estimate of either the concentration matrix \(C\) or spectral matrix \(S\). |
+| `p` | Number of components. Must be at least 2. |
+| `nconc` | Number of calibration concentration levels. |
+| `nrep` | Number of replicates per concentration level. |
+| `exp_conc` | Vector containing the known calibration concentrations. |
+| `ispnew` | Optional species-presence constraint matrix with dimensions `(nconc*nrep) × p`. |
+| `options` | Optional structure controlling the maximum number of iterations, LOF improvement tolerance, plotting, and command-window output. |
+
+### Initial Matrix
+
+The `Initial` input can be provided in either of the following forms:
+
+- Initial concentration matrix: dimensions `(nconc*nrep*nr) × p`.
+- Initial spectral matrix: dimensions `p × nVariables`.
+
+The algorithm determines the initial matrix type from its dimensions.
+
+### Species-Presence Constraints
+
+The optional `ispnew` matrix specifies whether individual components are present in each experimental run.
+
+- `0`: Forces the corresponding component profile to zero.
+- `NaN` or a non-zero value: Leaves the component unconstrained.
+
+Each row corresponds to one experimental run, and each column corresponds to one component.
+
+### Algorithm Options
+
+| Option | Default | Description |
+|---|---:|---|
+| `maxIter` | 30 | Maximum number of ALS iterations. |
+| `tol` | 1e-4 | Minimum LOF improvement required to retain an updated best solution. |
+| `showPlots` | `true` | Enables iterative and final diagnostic plots. |
+| `verbose` | `true` | Displays iteration progress and optimization information. |
+
+Note: `tol` controls the selection of the best-performing iteration based on LOF improvement. It is not an ALS convergence stopping criterion.
+
+### Output Parameters
+
+| Output | Description |
+|---|---|
+| `Cest` | Resolved concentration profiles from the best-performing iteration. |
+| `Sest` | Resolved spectral profiles from the best-performing iteration. |
+| `SSE` | Sum of squared reconstruction errors calculated across iterations. |
+| `C1_best_pre` | First concentration profile before component-wise correction at the best iteration. |
+| `C2_best_pre` | Second concentration profile before component-wise correction at the best iteration. |
+
+## Component-wise Calibration Function
+
+The component-wise calibration procedure can also be called independently:
+
+```matlab
+[C1new, C2new, CTnew, fitresult] = ...
+    Component_Wise_Corrconst(C1, C2, nconc, nrep, exp_conc);
+```
+
+An optional species-presence constraint matrix can be supplied:
+
+```matlab
+[C1new, C2new, CTnew, fitresult] = ...
+    Component_Wise_Corrconst(C1, C2, nconc, nrep, exp_conc, ispnew);
+```
+
+The function returns the corrected profiles of the first two components, their combined profile, and a structure containing calibration coefficients, coefficients of determination, and scaling ratios.
 
 ## Citation
 
-If you use this implementation in your research, please cite the associated publication:
+If you use this implementation in your research, please cite the software.
 
-**[Publication reference and DOI to be added.]**
+**Software citation:**
+
+[To be completed after the first archived software release and DOI assignment.]
+
+An associated research article describing the method will be added here once it becomes publicly available.
 
 ## License
 
-This project is distributed under the MIT License. See the `LICENSE` file for details.
+This project is distributed under the BSD 3-Clause License.
+
+Copyright (c) 2026, Competency Center for Chemometrics Mannheim.
+
+You are free to use, modify, and redistribute this software under the terms and conditions specified in the [LICENSE](LICENSE) file.
