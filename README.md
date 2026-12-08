@@ -16,9 +16,9 @@ MCR-ALS is a multivariate decomposition method that resolves an experimental dat
 
 However, in analytical systems involving concentration-dependent chemical or ionization processes, individual component responses may deviate from conventional linear calibration behavior.
 
-In the DTIMS analysis of methanol, changes in the relative contributions of different methanol-related ionic species can produce concentration-dependent nonlinear responses. Although the combined experimental response exhibits complex behavior, the individual contributions can be investigated through the decomposition of the two-dimensional data structure.
+In drift-tube ion mobility spectrometry (DTIMS), methanol gives rise to two distinguishable methanol-related responses. Their relative contributions change with methanol concentration due to concentration-dependent ionization chemistry. Importantly, although the individual responses exhibit different concentration-dependent behaviors, their combined response is related to the total methanol concentration.
 
-The proposed approach incorporates component-wise calibration relationships into MCR-ALS to account for these concentration-dependent responses during matrix decomposition.
+These characteristics introduce challenges for conventional bilinear MCR-ALS, as the relative contributions of the two responses are not constant across the calibration range. The proposed approach addresses this issue by incorporating component-wise concentration–response relationships directly into the MCR-ALS optimization, enabling the simultaneous resolution of the two concentration profiles and their corresponding signal profiles.
 
 ## Methodology
 
@@ -77,30 +77,30 @@ The algorithm returns the concentration and signal profiles corresponding to the
 
 ## Requirements
 
-- MATLAB.
+- MATLAB (tested with MATLAB R2022b or later).
 
-The implementation includes its own calculation of the lack of fit (LOF) and does not require an external MCR-ALS toolbox for this calculation.
+The implementation is self-contained, apart from the dependency between ALS_modified.m and Component_Wise_Corrconst.m. Both files must be available in the MATLAB path. The code includes its own calculation of the lack of fit (LOF).
 
 ## Data Preparation
 
+### Input Data Matrix
+
 The algorithm operates on an augmented two-dimensional experimental data matrix containing measurements from multiple calibration concentration levels and replicate experiments.
 
-The dimensions of the input matrix are:
+Each experimental run contributes nr rows to the augmented matrix. Therefore, the dimensions (number of rows × number of columns) of the input matrix are:
 
-\[
-D \in \mathbb{R}^{(nconc \times nrep \times nr)\times nVariables}
-\]
+**D: (nconc × nrep × nr) × nVariables**
 
 where:
 
 - `nconc`: Number of calibration concentration levels.
 - `nrep`: Number of replicate experiments per concentration level.
-- `nr`: Number of data points belonging to each experimental run.
-- `nVariables`: Number of measured variables.
+- `nr`: Number of rows (data points) corresponding to each experimental run.
+- `nVariables`: Number of measured variables (columns) in the data matrix.
 
-The experimental runs must be arranged consecutively, with replicates belonging to the same calibration concentration level grouped together.
+**Data organization is important.** The experimental runs must be arranged consecutively, with all replicates belonging to the same calibration concentration level grouped together. The concentration levels must follow the same order as the values provided in `exp_conc`.
 
-The ordering must correspond to the sequence of calibration concentrations provided in `exp_conc`.
+This ordering is required for the component-wise correction procedure to correctly associate each experimental run with its corresponding calibration concentration.
 
 ## Selection of the Number of Components
 
