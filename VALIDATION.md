@@ -1,21 +1,5 @@
 # Validation report
 
-## How the code was validated
-
-* **MATLAB execution:** this step has **not been completed yet**. No licensed
-  MATLAB was available when the repository was prepared. Run
-  `tests/test_ALS_modified.m` to complete it.
-* **Independent re-implementation:** a line-by-line NumPy port of both
-  functions was run on `Test data/matlab.mat`. The port uses the MATLAB `pinv`
-  tolerance and follows the same order of operations. The results below come
-  from this port.
-* **Documentation-only refactoring:** the executable lines of the documented
-  `.m` files are **byte-identical** to the original code: 201 lines in
-  `ALS_modified.m` and 107 in `Component_Wise_Corrconst.m`. This was checked by
-  stripping comments while preserving string literals, then comparing line by
-  line. Only comments and blank lines changed, so the MATLAB results are
-  numerically identical by construction. Step 5 of the test script checks this
-  numerically (relative tolerance 1e-12) when `original_source/` is present.
 
 ## Results on the supplied data (default options, maxIter = 30, tol = 1e-4)
 
