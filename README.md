@@ -242,7 +242,6 @@ The function returns the corrected concentration profiles of the first two compo
 See [`VALIDATION.md`](VALIDATION.md). On the supplied data, the default
 settings return iteration 6 with LOF = 9.255 % (R² = 99.14 %), and the
 blank runs stay exactly zero for components 1 and 2.
-Run `tests/test_ALS_modified.m` to repeat the checks.
 
 
 ## Citation
