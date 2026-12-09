@@ -98,7 +98,10 @@ where:
 - `nr`: Number of rows (data points) corresponding to each experimental run.
 - `nVariables`: Number of measured variables (columns) in the data matrix.
 
-**Data organization is important.** The experimental runs must be arranged consecutively, with all replicates belonging to the same calibration concentration level grouped together. The concentration levels must follow the same order as the values provided in `exp_conc`.
+**Notation:** `D` (nAnalyses × nVariables) is made of `nruns = nconc·nrep` runs stacked vertically, each with `nr = nAnalyses / nruns` rows. The runs are
+ordered by calibration level, with the replicates of a level next to each other.
+
+**Data organization is important** The experimental runs must be arranged consecutively, with all replicates belonging to the same calibration concentration level grouped together. The concentration levels must follow the same order as the values provided in `exp_conc`.
 
 This ordering is required for the component-wise correction procedure to correctly associate each experimental run with its corresponding calibration concentration.
 
@@ -192,7 +195,8 @@ Each row corresponds to one experimental run, and each column corresponds to one
 | `showPlots` | `true` | Enables iterative and final diagnostic plots. |
 | `verbose` | `true` | Displays iteration progress and optimization information. |
 
-**Note:** `tol` controls the selection of the best-performing iteration based on LOF improvement. It is not an ALS convergence stopping criterion.
+**Note:** `tol` controls the selection of the best-performing iteration based on LOF improvement. It is not an ALS convergence stopping criterion. The iteration is kept as the best solution if its LOF is lower than the best so far by more than `tol` (LOF percentage points).
+
 
 ### Output Parameters
 
@@ -221,6 +225,25 @@ An optional species-presence constraint matrix can be supplied:
 ```
 
 The function returns the corrected concentration profiles of the first two components, their combined profile, and a structure containing polynomial coefficients, coefficients of determination, and scaling ratios.
+
+## Test data 
+
+| Variable | Size / value | Content |
+|---|---|---|
+| `Daug` | 77166 × 1381 double | 27 runs × 2858 rows, 1381 variables |
+| `Cinitial` | 77166 × 4 double | initial concentration estimates (p = 4) |
+| `ispnew` | 27 × 4 double | runs 1–3 (concentration 0): components 1 and 2 absent (0); all else NaN |
+| `exp_conc` | 1 × 9 | 0 20 35 50 75 100 125 150 200 |
+| `nconc`, `nrep` | 9 levels × 3 replicates |
+
+
+## Validation
+
+See [`VALIDATION.md`](VALIDATION.md). On the supplied data, the default
+settings return iteration 6 with LOF = 9.255 % (R² = 99.14 %), and the
+blank runs stay exactly zero for components 1 and 2.
+Run `tests/test_ALS_modified.m` to repeat the checks.
+
 
 ## Citation
 
