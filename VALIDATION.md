@@ -26,20 +26,4 @@ still 6 and the LOF was 9.236 %. The integrated run areas of components 1 and 2
 changed by at most 3.4 %. The quadratic coefficients and R² were stable
 (R²₁ = 0.963, R²₂ = 0.916).
 
-## Findings (independently reviewed and adversarially verified)
 
-| # | Severity | Finding |
-|---|---|---|
-| 1 | **Major** (data/usage) | `nconc`, `nrep` and `exp_conc` are `uint8` in the `.mat` file. Passed directly, `nr` saturates to 255 (instead of 2858) without triggering the divisibility check, and `polyfit` then errors. **Always pass `double()` values**, as the example and test scripts do. The functions do not cast their inputs, and changing that would be a functional change. |
-| 2 | Minor | S rows are normalised after the LS step without rescaling C, and SSE/LOF are then computed from C·S. In iteration 1 (scale not yet set) this gives LOF ≈ 100 %, which is a meaningless value that never affects the selected solution. From iteration 2 on the effect is 0.002–0.05 LOF points. |
-| 3 | Minor | There is no convergence stop. The LOF is lowest at iteration 6 and then rises slowly (9.74 % at iteration 30), while `ratio1` at level 35 drifts from 1.47 to 4.2. The best-iteration selection returns iteration 6. It is worth monitoring if `maxIter` is changed. |
-| 4 | Minor | Before documentation, the help text called `C1/C2_best_pre` "pre-constraint". They are taken after non-negativity and before the correction. The documentation has been corrected. |
-| 5 | Minor | `ispnew` is not checked for size [nruns × p]. A wrong size gives a generic index error. |
-| 6 | Minor | If a column of C becomes entirely zero, that component stays zero in all later iterations, and no warning is given. |
-| 7 | Recommendation | The total fit (`pT`, `R2_T`, `ratioT`) is diagnostic only and is not applied. This is now stated in the documentation. |
-| 8 | Recommendation | `tol` is in LOF percentage points and only controls best-solution selection. This is now stated in the documentation. |
-| 9 | Recommendation | Peak memory is about 3 GB on this data set (`Dhat` and its temporaries). |
-
-No finding is a Critical error in the algorithm. None of the code changes
-proposed for findings 1–6 have been applied, because the algorithm was to
-remain unchanged.
